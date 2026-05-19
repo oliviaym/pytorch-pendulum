@@ -1,10 +1,8 @@
 import numpy as np
 
 class PendulumModel:
-    def __init__(self, rod_mass, point_mass, length, x0, dt=0.01):
-        self.m_r = rod_mass
-        self.m_p = point_mass
-        self.l = length
+    def __init__(self, params, x0, dt=0.01):
+        self.m_r, self.m_p, self.l = params
 
         self.J_tot = 1/3*self.m_r*self.l**2 + self.m_p*self.l**2
 
@@ -81,7 +79,7 @@ class PendulumMotorSystem:
         m_r = self.pendulum.m_r
         g = self.pendulum.g
         l = self.pendulum.l
-        theta_ddot = (K*I - m_p*g*l*np.sin(theta) - m_r*g*l*np.sin(theta)/2 - B*theta_dot) / (self.pendulum.J_tot + self.motor.J)
+        theta_ddot = (K*I - m_p*g*l*np.sin(theta) - m_r*g*l*np.sin(theta)/2 - B*theta_dot) / (self.pendulum.J_tot + J_mot)
         
         return np.array([I_dot, theta_dot, theta_ddot]).reshape(3, 1)
     
@@ -98,11 +96,14 @@ class PendulumMotorSystem:
         x = self.x_log[:, -1]
         x_next = self.rk4(x, v_in)
         x_next[1] = (x_next[1] + np.pi) % (2 * np.pi) - np.pi
+        # x_next = x_next.reshape(3, 1)
 
         # logging
         self.x_log = np.hstack((self.x_log, x_next))
         x_dot = self.f(x, v_in)
+        # x_dot = x_dot.reshape(3,1)
         self.xdot_log = np.hstack((self.xdot_log, x_dot))
+        # print(x_next.flatten(), " ", x_dot.flatten())
         return x_next
     
     @property
